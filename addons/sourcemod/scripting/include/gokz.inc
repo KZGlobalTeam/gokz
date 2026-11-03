@@ -299,7 +299,7 @@ stock float CalcDeltaAngle(float angleA, float angleB)
 }
 
 /**
- * Strips all color control characters in a string.
+ * Strips color codes and all other ASCII control characters from a string.
  * The Output buffer can be the same as the input buffer.
  * Original code by Psychonic, thanks.
  * Source: smlib
@@ -320,7 +320,8 @@ stock void Color_StripFromChatText(const char[] input, char[] output, int size)
 
 		int character = input[i];
 
-		if (character > 0x08)
+		// CS:GO chat colors run up to 0x10, past the 0x08 of older games
+		if (character > 0x1F && character != 0x7F)
 		{
 			output[x++] = character;
 		}
