@@ -1,5 +1,9 @@
 # Commands
 
+### gokz-mode-kztimer
+
+ * `!noperf` - Toggle perfect jump suppression while eligible to save a checkpoint in KZT. Your choice is saved across sessions.
+
 ### gokz-core
 
  * `!options`/`!o` - Open the options menu.

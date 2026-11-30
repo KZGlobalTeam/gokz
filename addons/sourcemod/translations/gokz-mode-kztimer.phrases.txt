@@ -1,0 +1,33 @@
+"Phrases"
+{
+	"NoPerf Requires KZT"
+	{
+		"en"	"Use this command in GOKZ KZTimer mode."
+		"chi"	"请在 GOKZ 的 KZTimer 模式中使用此命令。"
+		"ru"	"Команда доступна в режиме KZTimer в GOKZ."
+	}
+	"NoPerf Preferences Unavailable"
+	{
+		"en"	"Player preferences are unavailable."
+		"chi"	"玩家偏好设置暂不可用。"
+		"ru"	"Настройки игрока пока недоступны."
+	}
+	"NoPerf Requires Checkpoint"
+	{
+		"en"	"You can toggle no-perf only where you can save a checkpoint."
+		"chi"	"只能在可以保存检查点时切换禁用完美跳。"
+		"ru"	"Изменить настройку можно только там, где можно сохранить контрольную точку."
+	}
+	"NoPerf Enabled"
+	{
+		"en"	"Perfect jumps disabled."
+		"chi"	"已禁用完美跳。"
+		"ru"	"Идеальные прыжки отключены."
+	}
+	"NoPerf Disabled"
+	{
+		"en"	"Perfect jumps enabled."
+		"chi"	"已恢复完美跳。"
+		"ru"	"Идеальные прыжки включены."
+	}
+}
