@@ -62,6 +62,9 @@ float gF_ModeCVarValues[MODECVAR_COUNT] =
 
 bool gB_GOKZCore;
 bool gB_NoPerf[MAXPLAYERS + 1];
+int gI_MoveCmd[MAXPLAYERS + 1];
+int gI_LastWalkCmd[MAXPLAYERS + 1];
+int gI_QueuedJumpCmd[MAXPLAYERS + 1];
 Cookie gC_NoPerf;
 ConVar gCV_ModeCVar[MODECVAR_COUNT];
 float gF_PreVelMod[MAXPLAYERS + 1];
@@ -171,6 +174,8 @@ public void OnClientCookiesCached(int client)
 public void OnClientDisconnect(int client)
 {
 	gB_NoPerf[client] = false;
+	gI_LastWalkCmd[client] = 0;
+	gI_QueuedJumpCmd[client] = 0;
 }
 
 public Action Command_NoPerf(int client, int args)
@@ -204,8 +209,24 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 		return Plugin_Continue;
 	}
 	
+	gI_MoveCmd[client] = cmdnum;
 	KZPlayer player = KZPlayer(client);
 	RemoveCrouchJumpBind(player, buttons);
+	if (gB_GOKZCore && gB_NoPerf[client] && player.OnGround && player.Movetype == MOVETYPE_WALK
+		&& GetEntProp(client, Prop_Send, "m_nWaterLevel") < 2)
+	{
+		bool walked = gI_LastWalkCmd[client] == cmdnum - 1;
+		if (walked && gI_QueuedJumpCmd[client] == cmdnum - 1)
+		{
+			buttons |= IN_JUMP;
+		}
+		else if (!walked && (buttons & IN_JUMP) && !(gI_OldButtons[client] & IN_JUMP))
+		{
+			// Let the engine run friction and WalkMove before replaying this jump.
+			buttons &= ~IN_JUMP;
+			gI_QueuedJumpCmd[client] = cmdnum;
+		}
+	}
 	gF_RealPreVelMod[player.ID] = CalcPrestrafeVelMod(player);
 	ReduceDuckSlowdown(player);
 	FixWaterBoost(player, buttons);
@@ -217,6 +238,12 @@ public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3
 	gB_OldOnGround[player.ID] = Movement_GetOnGround(client);
 	gI_TickCount[player.ID] = tickcount;
 	Movement_GetVelocity(client, gF_OldVelocity[client]);
+	return Plugin_Continue;
+}
+
+public Action Movement_OnWalkMovePost(int client, float origin[3], float velocity[3])
+{
+	gI_LastWalkCmd[client] = gI_MoveCmd[client];
 	return Plugin_Continue;
 }
 
@@ -313,7 +340,7 @@ public Action Movement_OnJumpPost(int client)
 	KZPlayer player = KZPlayer(client);
 	if (gB_GOKZCore)
 	{
-		player.GOKZHitPerf = player.HitPerf && !gB_NoPerf[client];
+		player.GOKZHitPerf = player.HitPerf;
 		player.GOKZTakeoffSpeed = player.TakeoffSpeed;
 	}
 	return Plugin_Continue;
@@ -329,7 +356,7 @@ public void Movement_OnStopTouchGround(int client)
 	KZPlayer player = KZPlayer(client);
 	if (gB_GOKZCore)
 	{
-		player.GOKZHitPerf = player.HitPerf && !gB_NoPerf[client];
+		player.GOKZHitPerf = player.HitPerf;
 		player.GOKZTakeoffSpeed = player.TakeoffSpeed;
 	}
 }
@@ -679,10 +706,9 @@ Action TweakJump(KZPlayer player, float velocity[3])
 {
 	if (player.HitPerf)
 	{
-		float cap = gB_GOKZCore && gB_NoPerf[player.ID] ? SPEED_NORMAL * gF_RealPreVelMod[player.ID] : PERF_SPEED_CAP;
-		if (GetVectorHorizontalLength(velocity) > cap)
+		if (GetVectorHorizontalLength(velocity) > PERF_SPEED_CAP)
 		{
-			SetVectorHorizontalLength(velocity, cap);
+			SetVectorHorizontalLength(velocity, PERF_SPEED_CAP);
 			return Plugin_Changed;
 		}
 	}
