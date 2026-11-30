@@ -8,6 +8,7 @@
 
 #undef REQUIRE_EXTENSIONS
 #undef REQUIRE_PLUGIN
+#include <clientprefs>
 #include <gokz/core>
 
 #include <gokz/kzplayer>
@@ -60,6 +61,8 @@ float gF_ModeCVarValues[MODECVAR_COUNT] =
 };
 
 bool gB_GOKZCore;
+bool gB_NoPerf[MAXPLAYERS + 1];
+Cookie gC_NoPerf;
 ConVar gCV_ModeCVar[MODECVAR_COUNT];
 float gF_PreVelMod[MAXPLAYERS + 1];
 float gF_PreVelModLastChange[MAXPLAYERS + 1];
@@ -86,6 +89,12 @@ public void OnPluginStart()
 	{
 		SetFailState("gokz-mode-kztimer only supports 128 tickrate servers.");
 	}
+	LoadTranslations("gokz-mode-kztimer.phrases");
+	RegConsoleCmd("sm_noperf", Command_NoPerf, "Toggle no-perf in KZT when you can save a checkpoint.");
+	if (GetFeatureStatus(FeatureType_Native, "Cookie.Cookie") == FeatureStatus_Available)
+	{
+		gC_NoPerf = new Cookie("gokz_kzt_noperf", "Disable KZT perfect jumps", CookieAccess_Private);
+	}
 	HookEvents();
 	CreateConVars();
 }
@@ -103,6 +112,10 @@ public void OnAllPluginsLoaded()
 		if (IsClientInGame(client))
 		{
 			OnClientPutInServer(client);
+			if (gC_NoPerf != null && AreClientCookiesCached(client))
+			{
+				OnClientCookiesCached(client);
+			}
 		}
 	}
 }
@@ -143,6 +156,45 @@ public void OnClientPutInServer(int client)
 	{
 		ReplicateConVars(client);
 	}
+}
+
+public void OnClientCookiesCached(int client)
+{
+	if (gC_NoPerf != null)
+	{
+		char value[4];
+		gC_NoPerf.Get(client, value, sizeof(value));
+		gB_NoPerf[client] = StrEqual(value, "1");
+	}
+}
+
+public void OnClientDisconnect(int client)
+{
+	gB_NoPerf[client] = false;
+}
+
+public Action Command_NoPerf(int client, int args)
+{
+	if (!client || !IsClientInGame(client) || !gB_GOKZCore || !IsUsingMode(client))
+	{
+		ReplyToCommand(client, "%t", "NoPerf Requires KZT");
+		return Plugin_Handled;
+	}
+	if (gC_NoPerf == null || !AreClientCookiesCached(client))
+	{
+		GOKZ_PrintToChat(client, true, "%t", "NoPerf Preferences Unavailable");
+		return Plugin_Handled;
+	}
+	if (!GOKZ_GetCanMakeCheckpoint(client))
+	{
+		GOKZ_PrintToChat(client, true, "%t", "NoPerf Requires Checkpoint");
+		return Plugin_Handled;
+	}
+
+	gB_NoPerf[client] = !gB_NoPerf[client];
+	gC_NoPerf.Set(client, gB_NoPerf[client] ? "1" : "0");
+	GOKZ_PrintToChat(client, true, "%t", gB_NoPerf[client] ? "NoPerf Enabled" : "NoPerf Disabled");
+	return Plugin_Handled;
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
@@ -261,7 +313,7 @@ public Action Movement_OnJumpPost(int client)
 	KZPlayer player = KZPlayer(client);
 	if (gB_GOKZCore)
 	{
-		player.GOKZHitPerf = player.HitPerf;
+		player.GOKZHitPerf = player.HitPerf && !gB_NoPerf[client];
 		player.GOKZTakeoffSpeed = player.TakeoffSpeed;
 	}
 	return Plugin_Continue;
@@ -277,7 +329,7 @@ public void Movement_OnStopTouchGround(int client)
 	KZPlayer player = KZPlayer(client);
 	if (gB_GOKZCore)
 	{
-		player.GOKZHitPerf = player.HitPerf;
+		player.GOKZHitPerf = player.HitPerf && !gB_NoPerf[client];
 		player.GOKZTakeoffSpeed = player.TakeoffSpeed;
 	}
 }
@@ -627,9 +679,10 @@ Action TweakJump(KZPlayer player, float velocity[3])
 {
 	if (player.HitPerf)
 	{
-		if (GetVectorHorizontalLength(velocity) > PERF_SPEED_CAP)
+		float cap = gB_GOKZCore && gB_NoPerf[player.ID] ? SPEED_NORMAL * gF_RealPreVelMod[player.ID] : PERF_SPEED_CAP;
+		if (GetVectorHorizontalLength(velocity) > cap)
 		{
-			SetVectorHorizontalLength(velocity, PERF_SPEED_CAP);
+			SetVectorHorizontalLength(velocity, cap);
 			return Plugin_Changed;
 		}
 	}
