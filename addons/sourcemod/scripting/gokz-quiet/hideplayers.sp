@@ -2,6 +2,8 @@
 	Hide sounds and effects from other players.
 */
 
+static int runningClient;
+
 void OnPluginStart_HidePlayers()
 {
 	AddNormalSoundHook(Hook_NormalSound);
@@ -28,6 +30,16 @@ void OnJoinTeam_HidePlayers(int client, int team)
 	{
 		SDKHook(client, SDKHook_SetTransmit, OnSetTransmitClient);
 	}
+}
+
+void OnPlayerRunCmd_HidePlayers(int client)
+{
+	runningClient = client;
+}
+
+void OnPlayerRunCmdPost_HidePlayers()
+{
+	runningClient = 0;
 }
 
 Action CommandToggleShowPlayers(int client, int args)
@@ -276,7 +288,9 @@ static Action Hook_EffectDispatch(const char[] te_name, const int[] players, int
 	for (int i = 0; i < numClients; i++)
 	{
 		int client = players[i];
-		if (GOKZ_GetOption(client, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_Enabled)
+		if (GOKZ_GetOption(client, gC_QTOptionNames[QTOption_ShowPlayers]) == ShowPlayers_Enabled
+			|| runningClient == client
+			|| runningClient == GetObserverTarget(client))
 		{
 			newClients[newTotal] = client;
 			newTotal++;
