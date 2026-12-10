@@ -57,6 +57,7 @@ public void OnPluginStart()
 	LoadBroadcastTiers();
 	CreateGlobalForwards();
 	RegisterCommands();
+	HookEvents();
 	
 	OnPluginStart_JumpTracking();
 	OnPluginStart_JumpValidating();
@@ -88,6 +89,15 @@ public void OnClientPutInServer(int client)
 	HookClientEvents(client);
 	OnClientPutInServer_Options(client);
 	OnClientPutInServer_JumpTracking(client);
+}
+
+public void OnPlayerSpawn(Event event, const char[] name, bool dontBroadcast)
+{
+	int client = GetClientOfUserId(event.GetInt("userid"));
+	if (IsValidClient(client))
+	{
+		OnPlayerSpawn_JumpTracking(client);
+	}
 }
 
 public Action OnPlayerRunCmd(int client, int &buttons, int &impulse, float vel[3], float angles[3], int &weapon, int &subtype, int &cmdnum, int &tickcount, int &seed, int mouse[2])
@@ -192,6 +202,11 @@ public void GOKZ_OnSlap(int client)
 
 
 // =====[ PRIVATE ]=====
+
+static void HookEvents()
+{
+	HookEvent("player_spawn", OnPlayerSpawn, EventHookMode_Post);
+}
 
 static void HookClientEvents(int client)
 {
