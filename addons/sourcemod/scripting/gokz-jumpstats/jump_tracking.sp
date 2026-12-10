@@ -1441,6 +1441,12 @@ void OnClientPutInServer_JumpTracking(int client)
 	DHookEntity(acceptInputHook, true, client);
 }
 
+void OnPlayerSpawn_JumpTracking(int client)
+{
+	isInAir[client] = false;
+	jumpTrackers[client].jump.type = JumpType_FullInvalid;
+}
+
 
 // This was originally meant for invalidating jumpstats but was removed.
 void OnJumpInvalidated_JumpTracking(int client)
