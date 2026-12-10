@@ -135,6 +135,7 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnClientPutInServer(int client)
 {
+	ResetPrestrafeVelMod(KZPlayer(client));
 	if (IsValidClient(client))
 	{
 		HookClientEvents(client);
