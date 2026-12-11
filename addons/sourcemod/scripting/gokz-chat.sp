@@ -155,37 +155,33 @@ void OnClientSayCommand_ChatProcessing(int client, const char[] command, const c
 	}
 	
 	char sanitisedMessage[128];
-	strcopy(sanitisedMessage, sizeof(sanitisedMessage), message);
-	SanitiseChatInput(sanitisedMessage, sizeof(sanitisedMessage));
+	Color_StripFromChatText(message, sanitisedMessage, sizeof(sanitisedMessage));
 	
 	char sanitisedName[MAX_NAME_LENGTH];
 	GetClientName(client, sanitisedName, sizeof(sanitisedName));
-	SanitiseChatInput(sanitisedName, sizeof(sanitisedName));
+	Color_StripFromChatText(sanitisedName, sanitisedName, sizeof(sanitisedName));
 	
 	if (TrimString(sanitisedMessage) == 0)
 	{
 		return;
 	}
 	
-	// Chat gets double formatted, so replace '%' with '%%%%' to end up with '%'
-	char chatMessage[128];
-	strcopy(chatMessage, sizeof(chatMessage), sanitisedMessage);
-	ReplaceString(chatMessage, sizeof(chatMessage), "%", "%%%%");
-	
+	char spectatorMark[4];
 	if (IsSpectating(client))
 	{
-		GOKZ_PrintToChatAll(false, "{default}* %s%s{lime}%s{default} : %s",
-							gC_PlayerTagColors[client], gC_PlayerTags[client], sanitisedName, chatMessage);
-		PrintToConsoleAll("* %s%s : %s", gC_PlayerTags[client], sanitisedName, sanitisedMessage);
-		PrintToServer("* %s%s : %s", gC_PlayerTags[client], sanitisedName, sanitisedMessage);
+		strcopy(spectatorMark, sizeof(spectatorMark), "* ");
 	}
-	else
-	{
-		GOKZ_PrintToChatAll(false, "%s%s{lime}%s{default} : %s",
-							gC_PlayerTagColors[client], gC_PlayerTags[client], sanitisedName, chatMessage);
-		PrintToConsoleAll("%s%s : %s", gC_PlayerTags[client], sanitisedName, sanitisedMessage);
-		PrintToServer("%s%s : %s", gC_PlayerTags[client], sanitisedName, sanitisedMessage);
-	}
+
+	// Only the tag part is parsed for colors, and the name and message are never used as a format,
+	// so players can't color their chat or need to escape '%'
+	char line[256];
+	FormatEx(line, sizeof(line), "%s%s%s{lime}", spectatorMark, gC_PlayerTagColors[client], gC_PlayerTags[client]);
+	CProcessVariables(line, sizeof(line));
+	Format(line, sizeof(line), "%s%s\x01 : %s", line, sanitisedName, sanitisedMessage);
+	PrintToChatAll(" \x01%s", line);
+
+	PrintToConsoleAll("%s%s%s : %s", spectatorMark, gC_PlayerTags[client], sanitisedName, sanitisedMessage);
+	PrintToServer("%s%s%s : %s", spectatorMark, gC_PlayerTags[client], sanitisedName, sanitisedMessage);
 }
 
 bool UsedBaseChat(int client, const char[] command, const char[] message)
@@ -206,12 +202,6 @@ bool UsedBaseChat(int client, const char[] command, const char[] message)
 	}
 	
 	return false;
-}
-
-void SanitiseChatInput(char[] message, int maxlength)
-{
-	Color_StripFromChatText(message, message, maxlength);
-	CRemoveColors(message, maxlength);
 }
 
 
