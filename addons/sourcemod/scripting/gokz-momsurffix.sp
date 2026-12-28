@@ -48,6 +48,7 @@ EngineVersion gEngineVersion;
 #include "momsurffix/gamemovement.sp"
 
 ConVar gBounce;
+Handle gTryPlayerMoveDetour;
 
 float vec3_origin[3] = {0.0, 0.0, 0.0};
 bool gBasePlayerLoadedTooEarly;
@@ -109,6 +110,19 @@ public void OnPluginStart()
 	SetupDhooks(gd);
 	
 	delete gd;
+}
+
+public void OnAllPluginsLoaded()
+{
+	EnableTryPlayerMoveDetour();
+}
+
+public void OnLibraryAdded(const char[] name)
+{
+	if(StrEqual(name, "movementapi"))
+	{
+		EnableTryPlayerMoveDetour();
+	}
 }
 
 public void OnMapStart()
@@ -209,13 +223,19 @@ void ValidateGameAndOS(GameData gd)
 
 void SetupDhooks(GameData gd)
 {
-	Handle dhook = DHookCreateDetour(Address_Null, CallConv_THISCALL, ReturnType_Int, ThisPointer_Address);
+	gTryPlayerMoveDetour = DHookCreateDetour(Address_Null, CallConv_THISCALL, ReturnType_Int, ThisPointer_Address);
 	
-	DHookSetFromConf(dhook, gd, SDKConf_Signature, "CGameMovement::TryPlayerMove");
-	DHookAddParam(dhook, HookParamType_Int);
-	DHookAddParam(dhook, HookParamType_Int);
-	
-	ASSERT(DHookEnableDetour(dhook, false, TryPlayerMove_Dhook));
+	DHookSetFromConf(gTryPlayerMoveDetour, gd, SDKConf_Signature, "CGameMovement::TryPlayerMove");
+	DHookAddParam(gTryPlayerMoveDetour, HookParamType_Int);
+	DHookAddParam(gTryPlayerMoveDetour, HookParamType_Int);
+}
+
+// Detours run in the order they were enabled. This one makes the whole move,
+// so MovementAPI's has to run first or it misses every collision.
+void EnableTryPlayerMoveDetour()
+{
+	DHookDisableDetour(gTryPlayerMoveDetour, false, TryPlayerMove_Dhook);
+	ASSERT(DHookEnableDetour(gTryPlayerMoveDetour, false, TryPlayerMove_Dhook));
 }
 
 public MRESReturn TryPlayerMove_Dhook(Address pThis, Handle hReturn, Handle hParams)
