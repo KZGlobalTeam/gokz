@@ -11,6 +11,7 @@
 #include <gokz/core>
 
 #include <gokz/kzplayer>
+#include <gokz/replays>
 
 #pragma newdecls required
 #pragma semicolon 1
@@ -314,6 +315,11 @@ public void GOKZ_OnOptionChanged(int client, const char[] option, any newValue)
 }
 
 public void GOKZ_OnCountedTeleport_Post(int client)
+{
+	ResetClient(client);
+}
+
+public void GOKZ_RP_OnBotTeleported(int client)
 {
 	ResetClient(client);
 }

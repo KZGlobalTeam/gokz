@@ -222,6 +222,13 @@ forward void GOKZ_RP_OnReplayDiscarded(int client);
  */
 forward void GOKZ_RP_OnTimerEnd_Post(int client, const char[] filePath, int course, float time, int teleportsUsed);
 
+/**
+ * Called when a replay bot has played back a teleport.
+ *
+ * @param client			Client index of the bot.
+ */
+forward void GOKZ_RP_OnBotTeleported(int client);
+
 
 
 // =====[ NATIVES ]====

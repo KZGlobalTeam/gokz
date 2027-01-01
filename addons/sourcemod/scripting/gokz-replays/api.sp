@@ -1,6 +1,7 @@
 static GlobalForward H_OnReplaySaved;
 static GlobalForward H_OnReplayDiscarded;
 static GlobalForward H_OnTimerEnd_Post;
+static GlobalForward H_OnBotTeleported;
 
 // =====[ NATIVES ]=====
 
@@ -41,6 +42,7 @@ void CreateGlobalForwards()
 	H_OnReplaySaved = new GlobalForward("GOKZ_RP_OnReplaySaved", ET_Event, Param_Cell, Param_Cell, Param_String, Param_Cell, Param_Cell, Param_Float, Param_String, Param_Cell);
 	H_OnReplayDiscarded = new GlobalForward("GOKZ_RP_OnReplayDiscarded", ET_Ignore, Param_Cell);
 	H_OnTimerEnd_Post = new GlobalForward("GOKZ_RP_OnTimerEnd_Post", ET_Ignore, Param_Cell, Param_String, Param_Cell, Param_Float, Param_Cell);
+	H_OnBotTeleported = new GlobalForward("GOKZ_RP_OnBotTeleported", ET_Ignore, Param_Cell);
 }
 
 Action Call_OnReplaySaved(int client, int replayType, const char[] map, int course, int timeType, float time, const char[] filePath, bool tempReplay)
@@ -74,5 +76,12 @@ void Call_OnTimerEnd_Post(int client, const char[] filePath, int course, float t
 	Call_PushCell(course);
 	Call_PushFloat(time);
 	Call_PushCell(teleportsUsed);
+	Call_Finish();
+}
+
+void Call_OnBotTeleported(int client)
+{
+	Call_StartForward(H_OnBotTeleported);
+	Call_PushCell(client);
 	Call_Finish();
 } 

@@ -11,6 +11,7 @@
 #include <gokz/core>
 
 #include <gokz/kzplayer>
+#include <gokz/replays>
 
 #pragma newdecls required
 #pragma semicolon 1
@@ -135,6 +136,7 @@ public void OnLibraryRemoved(const char[] name)
 
 public void OnClientPutInServer(int client)
 {
+	ResetPrestrafeVelMod(KZPlayer(client));
 	if (IsValidClient(client))
 	{
 		HookClientEvents(client);
@@ -306,6 +308,12 @@ public void GOKZ_OnOptionChanged(int client, const char[] option, any newValue)
 }
 
 public void GOKZ_OnCountedTeleport_Post(int client)
+{
+	KZPlayer player = KZPlayer(client);
+	ResetPrestrafeVelMod(player);
+}
+
+public void GOKZ_RP_OnBotTeleported(int client)
 {
 	KZPlayer player = KZPlayer(client);
 	ResetPrestrafeVelMod(player);

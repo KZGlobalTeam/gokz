@@ -1268,6 +1268,10 @@ void PlaybackVersion2Post(int client, int bot)
 		}
 
 		botSpeed[bot] = GetVectorHorizontalLength(currentTickData.velocity);
+		if (currentTickData.flags & RP_TELEPORT_TICK)
+		{
+			Call_OnBotTeleported(botClient[bot]);
+		}
 		playbackTick[bot]++;
 	}
 }
